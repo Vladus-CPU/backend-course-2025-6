@@ -138,6 +138,25 @@ app.put('/inventory/:id/photo', upload.single('photo'), function (request, respo
     response.status(200).json(item);
 });
 
+app.delete('/inventory/:id', async function (request, response) {
+    const id = request.params.id;
+    if (!inventory[id]) {
+        return response.status(404).send('Not found');
+    }
+    const item = inventory[id];
+    if (item.photofilename) {
+        const photoPath = path.join(options.cache, item.photofilename);
+        try {
+            await fs.promises.unlink(photoPath);
+        } catch (err) {
+            console.error(`Error deleting photo file: ${err.message}: ${photoPath}`);
+        }
+    }
+    delete inventory[id];
+    response.status(200).send('Deleted');
+});
+
+
 server.listen(options.port, options.host, function () {
     console.log(`Server running at http://${options.host}:${options.port}/`);
 });
