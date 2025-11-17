@@ -181,6 +181,10 @@ app.post('/search', function (request, response) {
     response.json(result);
 });
 
+app.use(function (request, response) {
+    response.status(405).send('Method Not Allowed');
+});
+
 server.listen(options.port, options.host, function () {
     console.log(`Server running at http://${options.host}:${options.port}/`);
 });
