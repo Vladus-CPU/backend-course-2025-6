@@ -156,6 +156,30 @@ app.delete('/inventory/:id', async function (request, response) {
     response.status(200).send('Deleted');
 });
 
+app.post('/search', function (request, response) {
+    const id = request.body.id;
+    const includePhoto = request.body.includePhoto === 'on';
+    if (!inventory[id]) {
+        return response.status(404).send('Not found');
+    }
+    const item = inventory[id];
+    if (!item.photofilename) {
+        return response.status(404).send('Not found');
+    }
+    let description = item.description;
+    if (includePhoto && item.photourl) {
+        if (description) {
+            description += ' ';
+        }
+        description += 'Photo: ' + item.photourl;
+    }
+    const result = {
+        id: item.id,
+        inventory_name: item.inventory_name,
+        description: description
+    };
+    response.json(result);
+});
 
 server.listen(options.port, options.host, function () {
     console.log(`Server running at http://${options.host}:${options.port}/`);
