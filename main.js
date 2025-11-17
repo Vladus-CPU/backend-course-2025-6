@@ -1,7 +1,9 @@
 const fs = require('fs');
 const http = require('http');
 const commander = require('commander');
-
+const path = require('path');
+const express = require('express');
+const multer = require('multer');
 const program = commander.program;
 
 program
@@ -16,10 +18,64 @@ if (!fs.existsSync(options.cache)) {
         recursive: true 
     });
 }
-const server = http.createServer(function (request, response){
-    response.writeHead(200, { 'Content-Type': 'text/plain' });
-    response.end();
+
+const app = express();
+const server = http.createServer(app);
+let inventory = {};
+
+let nextid = 1;
+function genid() {
+    return (nextid++).toString();
+}
+
+app.use(express.json());
+app.use(express.urlencoded({ 
+    extended: true 
+}));
+const cachepath = '/' + path.basename(options.cache);
+app.use(cachepath, express.static(options.cache));
+app.use(express.static('Forms'));
+const storage = multer.diskStorage({
+    destination: function (request, file, callback) {
+        callback(null, options.cache);
+    },
+    filename: function (request, file, callback) {
+        let id;
+        if (request.params && request.params.id) {
+            id = request.params.id;
+        } else {
+            id = genid();
+            request.generatedid = id;
+        }
+        const newFile = id + path.extname(file.originalname);
+        request.generatedfile = newFile; 
+        callback(null, newFile);
+    }
 });
+
+const upload = multer({ storage: storage });
+
+app.post('/register', upload.single('photo'), function (request, response) {
+    const inventory_name = request.body.inventory_name;
+    const description = request.body.description || '';
+    if (!inventory_name) {
+        return response.status(400).send('Missing inventory_name');
+    }
+    if (!request.file) {
+        return response.status(400).send('Missing photo file');
+    }
+    const newid = request.generatedid;
+    const newitem = {
+        id: newid,
+        inventory_name: inventory_name,
+        description: description,
+        photourl: cachepath + '/' + request.file.filename,
+        photofilename: request.file.filename
+    };
+    inventory[newid] = newitem;
+    response.status(201).json(newitem);
+});
+
 
 server.listen(options.port, options.host, function () {
     console.log(`Server running at http://${options.host}:${options.port}/`);
