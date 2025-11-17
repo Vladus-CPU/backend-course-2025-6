@@ -4,6 +4,8 @@ const commander = require('commander');
 const path = require('path');
 const express = require('express');
 const multer = require('multer');
+const swaggerJsdoc = require('swagger-jsdoc');
+const swaggerUi = require('swagger-ui-express');
 const program = commander.program;
 
 program
@@ -55,6 +57,48 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
+const swaggerOptions = {
+    definition: {
+        swagger: '2.0',
+        info: {
+            title: 'Inventory API',
+            version: '1.0.0',
+            description: 'API для управління інвентарем',
+        },
+    },
+    apis: ['./main.js'],
+};
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
+app.use('/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
+/**
+ * @swagger
+ * /register:
+ *   post:
+ *     summary: Реєстрація нового елемента інвентаря
+ *     consumes:
+ *       - multipart/form-data
+ *     parameters:
+ *       - in: formData
+ *         name: inventory_name
+ *         required: true
+ *         type: string
+ *         description: Назва елемента
+ *       - in: formData
+ *         name: description
+ *         type: string
+ *         description: Опис елемента
+ *       - in: formData
+ *         name: photo
+ *         required: true
+ *         type: file
+ *         description: Фото елемента
+ *     responses:
+ *       201:
+ *         description: Елемент створено
+ *       400:
+ *         description: Помилка вхідних даних
+ */
 app.post('/register', upload.single('photo'), function (request, response) {
     const inventory_name = request.body.inventory_name;
     const description = request.body.description || '';
@@ -75,11 +119,38 @@ app.post('/register', upload.single('photo'), function (request, response) {
     inventory[newid] = newitem;
     response.status(201).json(newitem);
 });
+
+/**
+ * @swagger
+ * /inventory:
+ *   get:
+ *     summary: Отримання всіх елементів інвентаря
+ *     responses:
+ *       200:
+ *         description: Список елементів
+ */
 app.get('/inventory', function (request, response) {
     const items =Object.values(inventory);
     response.status(200).json(items);
 });
 
+/**
+ * @swagger
+ * /inventory/{id}:
+ *   get:
+ *     summary: Отримання елемента інвентаря за ID
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         type: string
+ *         description: ID елемента
+ *     responses:
+ *       200:
+ *         description: Елемент знайдено
+ *       404:
+ *         description: Елемент не знайдено
+ */
 app.get('/inventory/:id', function (request, response) {
     const id = request.params.id;
     if (!inventory[id]) {
@@ -88,6 +159,34 @@ app.get('/inventory/:id', function (request, response) {
     response.status(200).json(inventory[id]);
 });
 
+/**
+ * @swagger
+ * /inventory/{id}:
+ *   put:
+ *     summary: Оновлення елемента інвентаря за ID
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         type: string
+ *         description: ID елемента
+ *       - in: body
+ *         name: body
+ *         schema:
+ *           type: object
+ *           properties:
+ *             inventory_name:
+ *               type: string
+ *             description:
+ *               type: string
+ *     responses:
+ *       200:
+ *         description: Елемент оновлено
+ *       404:
+ *         description: Елемент не знайдено
+ *       400:
+ *         description: Помилка вхідних даних
+ */
 app.put('/inventory/:id', function (request, response) {
     const id = request.params.id;
     if (!inventory[id]) {
@@ -108,6 +207,23 @@ app.put('/inventory/:id', function (request, response) {
     response.status(200).json(item);
 });
 
+/**
+ * @swagger
+ * /inventory/{id}/photo:
+ *   get:
+ *     summary: Отримання фото елемента інвентаря за ID
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         type: string
+ *         description: ID елемента
+ *     responses:
+ *       200:
+ *         description: Фото знайдено
+ *       404:
+ *         description: Елемент або фото не знайдено
+ */
 app.get('/inventory/:id/photo', async function (request, response) {
     const id = request.params.id;
     if (!inventory[id]) {
@@ -124,6 +240,32 @@ app.get('/inventory/:id/photo', async function (request, response) {
     }
 });
 
+/**
+ * @swagger
+ * /inventory/{id}/photo:
+ *   put:
+ *     summary: Оновлення фото елемента інвентаря за ID
+ *     consumes:
+ *       - multipart/form-data
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         type: string
+ *         description: ID елемента
+ *       - in: formData
+ *         name: photo
+ *         required: true
+ *         type: file
+ *         description: Нове фото
+ *     responses:
+ *       200:
+ *         description: Фото оновлено
+ *       404:
+ *         description: Елемент не знайдено
+ *       400:
+ *         description: Помилка вхідних даних
+ */
 app.put('/inventory/:id/photo', upload.single('photo'), function (request, response) {
     const id = request.params.id;
     if (!inventory[id]) {
@@ -138,6 +280,23 @@ app.put('/inventory/:id/photo', upload.single('photo'), function (request, respo
     response.status(200).json(item);
 });
 
+/**
+ * @swagger
+ * /inventory/{id}:
+ *   delete:
+ *     summary: Видалення елемента інвентаря за ID
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         type: string
+ *         description: ID елемента
+ *     responses:
+ *       200:
+ *         description: Елемент видалено
+ *       404:
+ *         description: Елемент не знайдено
+ */
 app.delete('/inventory/:id', async function (request, response) {
     const id = request.params.id;
     if (!inventory[id]) {
@@ -156,6 +315,29 @@ app.delete('/inventory/:id', async function (request, response) {
     response.status(200).send('Deleted');
 });
 
+/**
+ * @swagger
+ * /search:
+ *   post:
+ *     summary: Пошук елемента інвентаря за ID
+ *     parameters:
+ *       - in: body
+ *         name: body
+ *         schema:
+ *           type: object
+ *           properties:
+ *             id:
+ *               type: string
+ *               required: true
+ *             includePhoto:
+ *               type: string
+ *               enum: [on]
+ *     responses:
+ *       200:
+ *         description: Результат пошуку
+ *       404:
+ *         description: Елемент не знайдено
+ */
 app.post('/search', function (request, response) {
     const id = request.body.id;
     const includePhoto = request.body.includePhoto === 'on';
