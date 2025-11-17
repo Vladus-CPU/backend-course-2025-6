@@ -88,6 +88,25 @@ app.get('/inventory/:id', function (request, response) {
     response.status(200).json(inventory[id]);
 });
 
+app.put('/inventory/:id', function (request, response) {
+    const id = request.params.id;
+    if (!inventory[id]) {
+        return response.status(404).send('Not found');
+    }
+    const inventory_name = request.body.inventory_name;
+    const description = request.body.description;
+    if (!inventory_name && description === undefined) {
+        return response.status(400).send('Missing inventory_name or description');
+    }
+    const item = inventory[id];
+    if (inventory_name !== undefined) {
+        item.inventory_name = inventory_name;
+    }
+    if (description !== undefined) {
+        item.description = description;
+    }
+    response.status(200).json(item);
+});
 
 server.listen(options.port, options.host, function () {
     console.log(`Server running at http://${options.host}:${options.port}/`);
