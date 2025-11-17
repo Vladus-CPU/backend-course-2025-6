@@ -75,6 +75,10 @@ app.post('/register', upload.single('photo'), function (request, response) {
     inventory[newid] = newitem;
     response.status(201).json(newitem);
 });
+app.get('/inventory', function (request, response) {
+    const items =Object.values(inventory);
+    response.status(200).json(items);
+});
 
 
 server.listen(options.port, options.host, function () {
