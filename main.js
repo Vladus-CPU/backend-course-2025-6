@@ -80,6 +80,14 @@ app.get('/inventory', function (request, response) {
     response.status(200).json(items);
 });
 
+app.get('/inventory/:id', function (request, response) {
+    const id = request.params.id;
+    if (!inventory[id]) {
+        return response.status(404).send('Not found');
+    }
+    response.status(200).json(inventory[id]);
+});
+
 
 server.listen(options.port, options.host, function () {
     console.log(`Server running at http://${options.host}:${options.port}/`);
