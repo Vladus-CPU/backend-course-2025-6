@@ -108,6 +108,36 @@ app.put('/inventory/:id', function (request, response) {
     response.status(200).json(item);
 });
 
+app.get('/inventory/:id/photo', async function (request, response) {
+    const id = request.params.id;
+    if (!inventory[id]) {
+        return response.status(404).send('Not found');
+    }
+    const item = inventory[id];
+    const photoPath = path.resolve(options.cache, item.photofilename);
+    try {
+        await fs.promises.access(photoPath);
+        response.status(200).header('Content-Type', 'image/jpeg');
+        response.sendFile(photoPath);
+    } catch {
+        return response.status(404).send('Photo not found');
+    }
+});
+
+app.put('/inventory/:id/photo', upload.single('photo'), function (request, response) {
+    const id = request.params.id;
+    if (!inventory[id]) {
+        return response.status(404).send('Not found');
+    }
+    if (!request.file) {
+        return response.status(400).send('Missing photo file');
+    }
+    const item = inventory[id];
+    item.photourl = cachepath + '/' + request.file.filename;
+    item.photofilename = request.file.filename;
+    response.status(200).json(item);
+});
+
 server.listen(options.port, options.host, function () {
     console.log(`Server running at http://${options.host}:${options.port}/`);
 });
